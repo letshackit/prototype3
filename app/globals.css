@@ -1,0 +1,222 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Modern teal/emerald palette with warm accents */
+    --background: 0 0% 100%;
+    --foreground: 210 24% 16%;
+    --card: 0 0% 100%;
+    --card-foreground: 210 24% 16%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 24% 16%;
+    
+    /* Teal primary */
+    --primary: 174 72% 46%;
+    --primary-foreground: 0 0% 100%;
+    
+    /* Soft gray secondary */
+    --secondary: 210 20% 96%;
+    --secondary-foreground: 210 24% 16%;
+    
+    --muted: 210 20% 96%;
+    --muted-foreground: 210 14% 46%;
+    
+    /* Amber accent */
+    --accent: 32 95% 58%;
+    --accent-foreground: 210 24% 16%;
+    
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    
+    /* Success - emerald */
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+    
+    /* Warning - amber */
+    --warning: 32 95% 58%;
+    --warning-foreground: 210 24% 16%;
+    
+    --border: 210 20% 90%;
+    --input: 210 20% 90%;
+    --ring: 174 72% 46%;
+    --radius: 0.75rem;
+    
+    --chart-1: 174 72% 46%;
+    --chart-2: 32 95% 58%;
+    --chart-3: 142 76% 36%;
+    --chart-4: 262 70% 56%;
+    --chart-5: 12 88% 59%;
+  }
+
+  .dark {
+    --background: 210 30% 8%;
+    --foreground: 210 20% 96%;
+    --card: 210 24% 12%;
+    --card-foreground: 210 20% 96%;
+    --popover: 210 24% 12%;
+    --popover-foreground: 210 20% 96%;
+    --primary: 174 72% 46%;
+    --primary-foreground: 210 30% 8%;
+    --secondary: 210 20% 16%;
+    --secondary-foreground: 210 20% 96%;
+    --muted: 210 20% 16%;
+    --muted-foreground: 210 14% 60%;
+    --accent: 32 95% 58%;
+    --accent-foreground: 210 30% 8%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 20% 96%;
+    --success: 142 76% 36%;
+    --success-foreground: 210 20% 96%;
+    --warning: 32 95% 58%;
+    --warning-foreground: 210 30% 8%;
+    --border: 210 20% 20%;
+    --input: 210 20% 20%;
+    --ring: 174 72% 46%;
+    --chart-1: 174 72% 46%;
+    --chart-2: 32 95% 58%;
+    --chart-3: 142 76% 36%;
+    --chart-4: 262 70% 56%;
+    --chart-5: 12 88% 59%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  body {
+    @apply bg-background text-foreground;
+  }
+  
+  /* Smooth scrolling */
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    @apply bg-secondary;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/30 rounded-full;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/50;
+  }
+}
+
+@layer utilities {
+  /* Animation utilities */
+  .animate-in {
+    animation: slideIn 0.3s ease-out;
+  }
+  
+  .animate-fade-in {
+    animation: fadeIn 0.4s ease-out;
+  }
+  
+  .animate-slide-up {
+    animation: slideUp 0.4s ease-out;
+  }
+  
+  .animate-scale-in {
+    animation: scaleIn 0.3s ease-out;
+  }
+  
+  @keyframes slideIn {
+    from {
+      opacity: 0;
+      transform: translateX(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  @keyframes scaleIn {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  
+  /* Gradient text */
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent;
+  }
+  
+  /* Glass effect */
+  .glass {
+    @apply bg-white/80 backdrop-blur-xl border border-white/20 shadow-xl;
+  }
+  
+  .glass-dark {
+    @apply bg-card/80 backdrop-blur-xl border border-border/20 shadow-xl;
+  }
+  
+  /* Elevated card */
+  .card-elevated {
+    @apply bg-card border border-border shadow-lg hover:shadow-xl transition-all duration-300;
+  }
+  
+  /* Interactive hover effect */
+  .interactive-hover {
+    @apply transition-all duration-200 hover:scale-[1.02] hover:shadow-lg active:scale-[0.98];
+  }
+  
+  /* Shimmer effect */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.5),
+      transparent
+    );
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
+  }
+  
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+}

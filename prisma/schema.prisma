@@ -1,0 +1,350 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider     = "sqlite"
+  url          = env("DATABASE_URL")
+  relationMode = "prisma"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("USER") // USER | ADMIN
+  createdAt    DateTime @default(now())
+
+  workspaceOwnerships WorkspaceOwner[]
+  memberships         WorkspaceMember[]
+  auditLogs           AuditLog[]
+}
+
+model WorkspaceOwner {
+  id          String    @id @default(cuid())
+  workspaceId String    @unique
+  userId      String
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([workspaceId])
+}
+
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String
+  plan      String   @default("FREE") // FREE | STARTER | GROWTH | PRO
+  createdAt DateTime @default(now())
+
+  ownerRelation WorkspaceOwner?
+  members       WorkspaceMember[]
+  entities      BusinessEntity[]
+  events        CalendarEvent[]
+  tasks         Task[]
+  documents     Document[]
+  notices       Notice[]
+  threads       ChatThread[]
+  connections   IntegrationConnection[]
+  auditLogs     AuditLog[]
+  usageCounters UsageCounter[]
+}
+
+model WorkspaceMember {
+  id         String   @id @default(cuid())
+  workspaceId String
+  userId     String
+  memberRole String   // OWNER | ACCOUNTANT | HR | VIEWER
+  createdAt  DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([workspaceId])
+  @@index([userId])
+}
+
+model BusinessEntity {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  country     String   // INDIA | UAE | KSA
+  region      String
+  entityType  String   // PVT_LTD | LLP | SOLE_PROP | LLC | PARTNERSHIP
+  industry    String
+  revenueBand String
+  employeeCount Int
+  taxIds      String   @default("{}") // JSON
+  simpleMode  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  workspace      Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  requirements   EntityRequirement[]
+  events         CalendarEvent[]
+  tasks          Task[]
+  documents      Document[]
+  notices        Notice[]
+  updateImpacts  UpdateImpact[]
+  chatThreads    ChatThread[]
+
+  @@index([workspaceId])
+}
+
+model ComplianceCatalogItem {
+  id               String   @id @default(cuid())
+  country          String
+  title            String
+  category         String   // TAX | LABOR | CORPORATE | OTHER
+  plainSummary     String
+  applicabilityHints String @default("{}") // JSON
+  frequency        String   // MONTHLY | QUARTERLY | ANNUAL | ONE_TIME
+  dueRuleDemo      String?
+  sourceTitle      String?
+  sourceUrl        String?
+  lastUpdatedAt    DateTime @default(now())
+  createdAt        DateTime @default(now())
+
+  requirements EntityRequirement[]
+
+  @@index([country])
+  @@index([category])
+}
+
+model EntityRequirement {
+  id           String   @id @default(cuid())
+  entityId     String
+  catalogItemId String
+  status       String   // ACTIVE | MAYBE | NOT_APPLICABLE
+  aiReasoning  String?
+  createdAt    DateTime @default(now())
+
+  entity       BusinessEntity        @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  catalogItem  ComplianceCatalogItem @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+
+  @@unique([entityId, catalogItemId])
+  @@index([entityId])
+}
+
+model CalendarEvent {
+  id         String   @id @default(cuid())
+  workspaceId String
+  entityId   String?
+  title      String
+  description String?
+  startDate  DateTime
+  dueDate    DateTime
+  status     String   @default("UPCOMING") // UPCOMING | DONE | OVERDUE
+  sourceType String   // REQUIREMENT | TASK | NOTICE | CUSTOM
+  sourceId   String?
+  createdAt  DateTime @default(now())
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  entity   BusinessEntity? @relation(fields: [entityId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+  @@index([entityId])
+  @@index([dueDate])
+}
+
+model Task {
+  id              String   @id @default(cuid())
+  workspaceId     String
+  entityId        String
+  title           String
+  description     String?
+  status          String   @default("TODO") // TODO | IN_PROGRESS | REVIEW | DONE
+  priority        String   @default("MEDIUM") // LOW | MEDIUM | HIGH
+  dueDate         DateTime?
+  assignedToMemberId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now())
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  entity    BusinessEntity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  checklist TaskChecklistItem[]
+
+  @@index([workspaceId])
+  @@index([entityId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+model TaskChecklistItem {
+  id     String @id @default(cuid())
+  taskId String
+  label  String
+  isDone Boolean @default(false)
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+model Document {
+  id              String   @id @default(cuid())
+  workspaceId     String
+  entityId        String?
+  filename        String
+  originalName    String
+  mimeType        String
+  sizeBytes       Int
+  docType         String   // RETURN | INVOICE_REPORT | PAYROLL | NOTICE | PROOF | OTHER
+  extractedTextDemo String @default("") // For demo parsing
+  tags            String   @default("[]") // JSON array
+  createdAt       DateTime @default(now())
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  entity    BusinessEntity? @relation(fields: [entityId], references: [id], onDelete: SetNull)
+  notices   Notice[]
+
+  @@index([workspaceId])
+  @@index([entityId])
+  @@index([docType])
+}
+
+model Notice {
+  id                  String   @id @default(cuid())
+  workspaceId         String
+  entityId            String?
+  title               String
+  authorityDemo       String
+  receivedDate        DateTime
+  responseDueDateDemo DateTime
+  documentId          String?
+  status              String   @default("OPEN") // OPEN | IN_PROGRESS | CLOSED
+  aiSummary           String?
+  aiRiskLevel         String?  // LOW | MEDIUM | HIGH
+  aiActionPlan        String   @default("[]") // JSON array
+  createdAt           DateTime @default(now())
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  entity    BusinessEntity? @relation(fields: [entityId], references: [id], onDelete: SetNull)
+  document  Document?      @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+  @@index([entityId])
+  @@index([status])
+}
+
+model RegUpdate {
+  id              String   @id @default(cuid())
+  country         String
+  title           String
+  summaryPlain    String
+  effectiveDateDemo DateTime
+  sourceUrlDemo   String?
+  publishedAt     DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  impacts UpdateImpact[]
+
+  @@index([country])
+  @@index([publishedAt])
+}
+
+model UpdateImpact {
+  id                String   @id @default(cuid())
+  updateId          String
+  entityId          String
+  affects           String   // YES | NO | MAYBE
+  aiImpactSummary   String?
+  recommendedActions String  @default("[]") // JSON array
+  createdAt         DateTime @default(now())
+
+  update RegUpdate       @relation(fields: [updateId], references: [id], onDelete: Cascade)
+  entity BusinessEntity  @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([updateId, entityId])
+  @@index([entityId])
+  @@index([affects])
+}
+
+model ChatThread {
+  id        String   @id @default(cuid())
+  workspaceId String
+  entityId  String?
+  title     String
+  createdAt DateTime @default(now())
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  entity    BusinessEntity? @relation(fields: [entityId], references: [id], onDelete: SetNull)
+  messages  ChatMessage[]
+
+  @@index([workspaceId])
+  @@index([entityId])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  threadId  String
+  role      String   // USER | ASSISTANT
+  content   String
+  citations String   @default("[]") // JSON array
+  createdAt DateTime @default(now())
+
+  thread ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId])
+}
+
+model IntegrationConnection {
+  id          String    @id @default(cuid())
+  workspaceId String
+  provider    String    // ZOHO_BOOKS | TALLY | QUICKBOOKS | EMAIL_INBOX | GOOGLE_DRIVE | PAYROLL
+  status      String    @default("DISCONNECTED") // CONNECTED | DISCONNECTED
+  config      String    @default("{}") // JSON
+  lastSyncedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([provider])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  workspaceId String?
+  actorUserId String
+  action     String
+  entityType String?
+  entityId   String?
+  meta       String   @default("{}") // JSON
+  createdAt  DateTime @default(now())
+
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  actor     User       @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([actorUserId])
+  @@index([createdAt])
+}
+
+model UsageCounter {
+  id                    String   @id @default(cuid())
+  workspaceId           String
+  period                String   // YYYY-MM
+  aiMessagesUsed        Int      @default(0)
+  noticesAnalyzedUsed   Int      @default(0)
+  documentsStoredBytesUsed BigInt @default(0)
+  createdAt             DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, period])
+  @@index([workspaceId])
+}
+
+model ContactLead {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  company   String?
+  message   String
+  createdAt DateTime @default(now())
+}
